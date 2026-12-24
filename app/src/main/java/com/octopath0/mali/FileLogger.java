@@ -10,11 +10,10 @@ import java.util.Locale;
 
 public final class FileLogger {
     private static boolean initialized = false;
-    private static Process logcatProcess = null;
 
     public static File getLogFile() {
         File dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-        if (!dir.exists()) {
+        if (dir != null && !dir.exists()) {
             dir.mkdirs();
         }
         return new File(dir, "octopath0_log.txt");
@@ -27,28 +26,28 @@ public final class FileLogger {
         final File logFile = getLogFile();
         writeLine("=== Octopath Traveler 0 Mali Port Log Started ===");
 
-        // Tangkap Java crash otomatis
         final Thread.UncaughtExceptionHandler defaultHandler = Thread.getDefaultUncaughtExceptionHandler();
-        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
-            writeLine("[FATAL CRASH] Thread: " + thread.getName());
-            try (PrintWriter pw = new PrintWriter(new FileWriter(logFile, true))) {
-                throwable.printStackTrace(pw);
-                pw.flush();
-            } catch (Exception ignored) {}
-            if (defaultHandler != null) {
-                defaultHandler.uncaughtException(thread, throwable);
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override
+            public void uncaughtException(Thread thread, Throwable throwable) {
+                writeLine("[FATAL CRASH] Thread: " + thread.getName());
+                try (PrintWriter pw = new PrintWriter(new FileWriter(logFile, true))) {
+                    throwable.printStackTrace(pw);
+                    pw.flush();
+                } catch (Exception ignored) {}
+                if (defaultHandler != null) {
+                    defaultHandler.uncaughtException(thread, throwable);
+                }
             }
         });
 
-        // Rekam logcat native (C++ & AndroidRuntime) ke file txt secara real-time
         try {
             int pid = android.os.Process.myPid();
-            String[] cmd = new String[]{
+            Runtime.getRuntime().exec(new String[]{
                 "logcat", "-v", "time", "--pid=" + pid, "-f", logFile.getAbsolutePath()
-            };
-            logcatProcess = Runtime.getRuntime().exec(cmd);
+            });
         } catch (Exception e) {
-            writeLine("[WARN] Gagal memulai logcat otomatis: " + e.getMessage());
+            writeLine("[WARN] Logcat gagal dimulai: " + e.getMessage());
         }
     }
 
