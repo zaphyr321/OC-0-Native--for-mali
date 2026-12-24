@@ -1,4 +1,8 @@
-﻿# OC-0 Native for Mali
+﻿<p align="center">
+  <img src="Logo%20Futuristik%20Octopath%200%20Port.png" alt="Octopath 0 Port Banner" width="480">
+</p>
+
+# OC-0 Native for Mali
 
 Native ARM64 Android runtime and compatibility shim for **Octopath Traveler 0** (Nintendo Switch Title ID `01005270232F2000`, Unreal Engine 5.4.2), specifically engineered for devices with **ARM Mali GPUs** (such as Mali-G615 MC2) and 8 GB RAM.
 
@@ -27,3 +31,5 @@ Place your extracted Nintendo Switch game dump in internal storage before launch
    ```bash
    ./gradlew assembleDebug
    ```
+
+
