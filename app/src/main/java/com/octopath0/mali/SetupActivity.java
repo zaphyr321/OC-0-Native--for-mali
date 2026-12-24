@@ -1,4 +1,4 @@
-package com.octopath0.mali;
+﻿package com.octopath0.mali;
 
 import android.app.NativeActivity;
 import android.content.Intent;
@@ -48,6 +48,7 @@ public class SetupActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        FileLogger.init();
 
         rutasFile = new File(getFilesDir(), RUTAS_FILE_NAME);
 
@@ -196,3 +197,4 @@ public class SetupActivity extends AppCompatActivity {
         startActivity(intent);
     }
 }
+
