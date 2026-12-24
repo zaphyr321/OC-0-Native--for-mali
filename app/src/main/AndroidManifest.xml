@@ -12,7 +12,7 @@
     <uses-feature android:name="android.hardware.vulkan.version" android:version="0x401000" android:required="true" />
     <uses-feature android:name="android.hardware.gamepad" android:required="false" />
 
-    <application android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
+    <application android:icon="@drawable/app_logo" android:roundIcon="@drawable/app_logo"
         android:allowBackup="false"
         android:extractNativeLibs="true"
         android:hasCode="true"
