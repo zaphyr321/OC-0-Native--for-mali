@@ -1,4 +1,4 @@
-﻿package com.octopath0.mali;
+package com.octopath0.mali;
 
 import android.app.NativeActivity;
 import android.content.Intent;
