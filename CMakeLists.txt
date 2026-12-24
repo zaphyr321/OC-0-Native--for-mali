@@ -90,6 +90,7 @@ set(OCTOPATH0_COMMON_LINK_FLAGS
 # ---------------------------------------------------------------------------
 add_library(nnsdk SHARED
     "${NNSDK_DIR}/nn_os.cpp"
+    "${NNSDK_DIR}/runtime_logger.cpp"
     "${NNSDK_DIR}/nn_fs.cpp"
     "${NNSDK_DIR}/nn_hid.cpp"
     "${NNSDK_DIR}/nn_audio.cpp"
