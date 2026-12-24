@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Octopath Traveler 0</string>
+    <string name="setup_grant_storage">Berikan Izin Akses Penyimpanan</string>
+    <string name="setup_scan_dump">Pindai Folder Dump</string>
+    <string name="setup_open_drivers">Kelola Driver Vulkan</string>
+    <string name="setup_launch">Jalankan Octopath Traveler 0</string>
+    <string name="driver_title">Driver Vulkan Kustom</string>
+    <string name="driver_import_zip">Impor Driver (.zip)</string>
+</resources>
