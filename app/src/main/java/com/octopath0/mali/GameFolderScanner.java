@@ -12,8 +12,6 @@ public final class GameFolderScanner {
         if (root == null || !root.isDirectory()) return new ScanResult(false, null, null, "Folder tidak valid");
         List<File> exes = new ArrayList<>(); List<File> roms = new ArrayList<>();
         collectDirs(root, exes, roms, 3);
-        exes.sort((a, b) -> Boolean.compare(a.getParentFile().getName().toLowerCase().contains("upd"), b.getParentFile().getName().toLowerCase().contains("upd")));
-        roms.sort((a, b) -> Boolean.compare(a.getParentFile().getName().toLowerCase().contains("upd"), b.getParentFile().getName().toLowerCase().contains("upd")));
         if (exes.isEmpty() || roms.isEmpty()) return new ScanResult(false, exes, roms, "Tidak lengkap (exefs=" + exes.size() + ", romfs=" + roms.size() + ")");
         return new ScanResult(true, exes, roms, "Terdeteksi! exefs=" + exes.size() + ", romfs=" + roms.size());
     }
@@ -25,9 +23,9 @@ public final class GameFolderScanner {
     }
     public static void saveRoutes(Context ctx, ScanResult res) throws IOException {
         File out = new File(ctx.getFilesDir(), "rutas.txt"); StringBuilder sb = new StringBuilder();
-        sb.append(res.romfsDirs.get(0).getAbsolutePath()).append("\n"); 
-        if (res.exefsDirs.size() > 1) sb.append("UPD_EXEFS=").append(res.exefsDirs.get(res.exefsDirs.size()-1).getAbsolutePath()).append("\n");
-        if (res.romfsDirs.size() > 1) sb.append("UPD_ROMFS=").append(res.romfsDirs.get(res.romfsDirs.size()-1).getAbsolutePath()).append("\n");
+        sb.append("romfs=").append(res.romfsDirs.get(0).getAbsolutePath()).append("\n");
+        sb.append("exefs=").append(res.exefsDirs.get(0).getAbsolutePath()).append("\n");
+        sb.append("LOG_FILE=").append(new File(res.exefsDirs.get(0).getParentFile(), "octopath0_log.txt").getAbsolutePath()).append("\n");
         try (FileOutputStream fos = new FileOutputStream(out)) { fos.write(sb.toString().getBytes(StandardCharsets.UTF_8)); }
         FileLogger.writeLine("[fs] rutas.txt ditulis:\n" + sb.toString().trim());
     }
