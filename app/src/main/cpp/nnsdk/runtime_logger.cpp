@@ -13,7 +13,7 @@ namespace octopath0::diag {
 static FILE* g_log_fp = nullptr;
 static void write_raw(const char* line) {
     if (!g_log_fp) {
-        g_log_fp = std::fopen("/sdcard/Download/octopath0_log.txt", "a");
+        g_log_fp = std::fopen("/sdcard/Octopath0/octopath0_log.txt", "a");
     }
     if (g_log_fp) {
         std::fprintf(g_log_fp, "%s\n", line);

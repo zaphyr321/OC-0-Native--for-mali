@@ -23,7 +23,7 @@
 #include "nn_os.hpp"
 #include <cstdio>
 #include <pthread.h>
-static void log_boot(const char* s){ __android_log_print(ANDROID_LOG_INFO,"Octopath0Main","%s",s); FILE* f=fopen("/sdcard/Download/octopath0_log.txt","a"); if(f){fprintf(f,"[main] %s\n",s);fclose(f);} }
+static void log_boot(const char* s){ __android_log_print(ANDROID_LOG_INFO,"Octopath0Main","%s",s); FILE* f=fopen("/sdcard/Octopath0/octopath0_log.txt","a"); if(f){fprintf(f,"[main] %s\n",s);fclose(f);} }
 static void* run_nso_entry(void* arg){ auto entry=reinterpret_cast<void(*)()>(arg); log_boot("Menjalankan entry point NSO game..."); if(entry) entry(); log_boot("Entry point NSO selesai."); return nullptr; }
 
 #include "nvn/nvn_shader.hpp"
