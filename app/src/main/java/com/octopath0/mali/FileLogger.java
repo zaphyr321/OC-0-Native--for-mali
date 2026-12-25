@@ -10,7 +10,7 @@ public final class FileLogger {
     public static void init(Context c) {}
     public static synchronized void setGameDir(File dir) {
         if (dir == null) return;
-        customLogFile = new File(dir, "octopath0_log.txt");
+        mem.setLength(0); customLogFile = new File(dir, "octopath0_log.txt"); try (FileWriter fw = new FileWriter(customLogFile, false)) { fw.write(""); } catch (Exception ignored) {}
         writeLine("=== Log diarahkan ke: " + customLogFile.getAbsolutePath() + " ===");
     }
     public static synchronized String getText() { return mem.toString(); }
