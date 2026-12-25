@@ -244,7 +244,7 @@ void bootstrap_game_runtime() {
     octopath0::nn::audio::InitializeAudioRenderer(48000u, 2u);
     octopath0::nn::audio::StartAudioOut();
 
-    g_ctx.game_loaded = true; log_boot("Bootstrap NSO OK, memulai thread CPU game..."); pthread_t gt{}; pthread_create(&gt, nullptr, run_nso_entry, reinterpret_cast<void*>(g_ctx.main_module.entry_point)); pthread_detach(gt);
+    g_ctx.game_loaded = true; log_boot("Bootstrap NSO OK, memulai thread CPU game..."); pthread_t gt{}; pthread_create(&gt, nullptr, run_nso_entry, reinterpret_cast<void*>(g_ctx.main_module.base_address)); pthread_detach(gt);
     __android_log_print(
         ANDROID_LOG_INFO,
         kLogTag,
