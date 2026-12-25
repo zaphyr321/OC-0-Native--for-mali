@@ -92,4 +92,5 @@ public class DriverActivity extends AppCompatActivity {
             statusView.setText("Gagal import driver: " + e.getMessage());
         }
     }
+    public static String getSelectedDriverLibraryPath(android.content.Context ctx) { File dir = new File(ctx.getFilesDir(), "gpu_driver"); File meta = new File(dir, "meta.json"); if (meta.exists()) { try (FileInputStream fis = new FileInputStream(meta)) { String raw = new String(fis.readAllBytes(), StandardCharsets.UTF_8).replace("\uFEFF", ""); String lib = new JSONObject(raw).optString("libraryName", ""); if (!lib.isEmpty()) { File so = new File(dir, lib); if (so.exists()) return so.getAbsolutePath(); } } catch (Exception ignored) {} } File[] fs = dir.listFiles((d1, name) -> name.endsWith(".so")); return (fs != null && fs.length > 0) ? fs[0].getAbsolutePath() : ""; }
 }
