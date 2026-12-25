@@ -2,39 +2,34 @@ package com.octopath0.mali;
 import android.content.Context;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.util.*;
 public final class GameFolderScanner {
     public static final class ScanResult {
-        public final boolean valid; public final File exefsDir; public final File romfsDir; public final String message;
-        public ScanResult(boolean v, File e, File r, String m) { valid=v; exefsDir=e; romfsDir=r; message=m; }
+        public final boolean valid; public final List<File> exefsDirs = new ArrayList<>(); public final List<File> romfsDirs = new ArrayList<>(); public final String message;
+        public ScanResult(boolean v, List<File> e, List<File> r, String m) { valid=v; if(e!=null)exefsDirs.addAll(e); if(r!=null)romfsDirs.addAll(r); message=m; }
     }
-    public static ScanResult scanBaseGame(File root) {
-        if (root == null || !root.isDirectory()) return new ScanResult(false, null, null, "Folder Base Game tidak valid");
-        File exefs = findSubDir(root, "exefs", 2); File romfs = findSubDir(root, "romfs", 2);
-        if (exefs == null || !new File(exefs, "main").exists()) return new ScanResult(false, exefs, romfs, "Base Game wajib punya exefs/main");
-        if (romfs == null || !romfs.isDirectory()) return new ScanResult(false, exefs, romfs, "Base Game wajib punya folder romfs");
-        return new ScanResult(true, exefs, romfs, "Base OK: " + root.getName());
+    public static ScanResult scanUnifiedFolder(File root) {
+        if (root == null || !root.isDirectory()) return new ScanResult(false, null, null, "Folder tidak valid");
+        List<File> exes = new ArrayList<>(); List<File> roms = new ArrayList<>();
+        collectDirs(root, exes, roms, 3);
+        exes.sort((a, b) -> Boolean.compare(a.getParentFile().getName().toLowerCase().contains("upd"), b.getParentFile().getName().toLowerCase().contains("upd")));
+        roms.sort((a, b) -> Boolean.compare(a.getParentFile().getName().toLowerCase().contains("upd"), b.getParentFile().getName().toLowerCase().contains("upd")));
+        if (exes.isEmpty() || roms.isEmpty()) return new ScanResult(false, exes, roms, "Tidak lengkap (exefs=" + exes.size() + ", romfs=" + roms.size() + ")");
+        return new ScanResult(true, exes, roms, "Terdeteksi! exefs=" + exes.size() + ", romfs=" + roms.size());
     }
-    public static ScanResult scanUpdateGame(File root) {
-        if (root == null || !root.isDirectory()) return new ScanResult(false, null, null, "Folder Update tidak valid");
-        File exefs = findSubDir(root, "exefs", 2); File romfs = findSubDir(root, "romfs", 2);
-        boolean hasExe = (exefs != null && new File(exefs, "main").exists()); boolean hasRom = (romfs != null && romfs.isDirectory());
-        if (!hasExe && !hasRom) return new ScanResult(false, exefs, romfs, "Folder Update tidak berisi exefs maupun romfs");
-        return new ScanResult(true, hasExe ? exefs : null, hasRom ? romfs : null, "Update OK: " + root.getName());
+    private static void collectDirs(File dir, List<File> exes, List<File> roms, int depth) {
+        if (dir.getName().equalsIgnoreCase("exefs") && new File(dir, "main").exists()) { exes.add(dir); return; }
+        if (dir.getName().equalsIgnoreCase("romfs")) { roms.add(dir); return; }
+        if (depth <= 0) return;
+        File[] list = dir.listFiles(); if (list != null) for (File f : list) if (f.isDirectory()) collectDirs(f, exes, roms, depth - 1);
     }
-    private static File findSubDir(File dir, String target, int depth) {
-        if (dir.getName().equalsIgnoreCase(target)) return dir; if (depth <= 0) return null;
-        File[] list = dir.listFiles(); if (list != null) for (File f : list) if (f.isDirectory()) { File found = findSubDir(f, target, depth - 1); if (found != null) return found; }
-        return null;
-    }
-    public static void saveRoutes(Context ctx, ScanResult base, ScanResult upd) throws IOException {
+    public static void saveRoutes(Context ctx, ScanResult res) throws IOException {
         File out = new File(ctx.getFilesDir(), "rutas.txt"); StringBuilder sb = new StringBuilder();
-        sb.append("BASE_EXEFS=").append(base.exefsDir.getAbsolutePath()).append("\n");
-        sb.append("BASE_ROMFS=").append(base.romfsDir.getAbsolutePath()).append("\n");
-        if (upd != null && upd.valid) {
-            if (upd.exefsDir != null) sb.append("UPD_EXEFS=").append(upd.exefsDir.getAbsolutePath()).append("\n");
-            if (upd.romfsDir != null) sb.append("UPD_ROMFS=").append(upd.romfsDir.getAbsolutePath()).append("\n");
-        }
+        sb.append(res.exefsDirs.get(0).getAbsolutePath()).append("\n");
+        sb.append(res.romfsDirs.get(0).getAbsolutePath()).append("\n");
+        if (res.exefsDirs.size() > 1) sb.append("UPD_EXEFS=").append(res.exefsDirs.get(res.exefsDirs.size()-1).getAbsolutePath()).append("\n");
+        if (res.romfsDirs.size() > 1) sb.append("UPD_ROMFS=").append(res.romfsDirs.get(res.romfsDirs.size()-1).getAbsolutePath()).append("\n");
         try (FileOutputStream fos = new FileOutputStream(out)) { fos.write(sb.toString().getBytes(StandardCharsets.UTF_8)); }
-        FileLogger.writeLine("[fs] Konfigurasi Base + Update disimpan ke rutas.txt");
+        FileLogger.writeLine("[fs] rutas.txt ditulis:\n" + sb.toString().trim());
     }
 }
