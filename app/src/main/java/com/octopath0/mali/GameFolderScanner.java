@@ -25,7 +25,7 @@ public final class GameFolderScanner {
     }
     public static void saveRoutes(Context ctx, ScanResult res) throws IOException {
         File out = new File(ctx.getFilesDir(), "rutas.txt"); StringBuilder sb = new StringBuilder();
-        sb.append(res.exefsDirs.get(0).getAbsolutePath()).append("\n");
+        sb.append("LOG_FILE=").append(FileLogger.getLogPath()).append("\n"); sb.append(res.exefsDirs.get(0).getAbsolutePath()).append("\n");
         sb.append(res.romfsDirs.get(0).getAbsolutePath()).append("\n");
         if (res.exefsDirs.size() > 1) sb.append("UPD_EXEFS=").append(res.exefsDirs.get(res.exefsDirs.size()-1).getAbsolutePath()).append("\n");
         if (res.romfsDirs.size() > 1) sb.append("UPD_ROMFS=").append(res.romfsDirs.get(res.romfsDirs.size()-1).getAbsolutePath()).append("\n");
