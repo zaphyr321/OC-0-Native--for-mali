@@ -12,7 +12,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import java.io.File;
 public class SetupActivity extends AppCompatActivity {
     private TextView txtBase, txtUpdate, txtStatus;
-    private DumpScanner.ScanResult baseRes, updateRes;
+    private GameFolderScanner.ScanResult baseRes, updateRes;
     private final ActivityResultLauncher<Uri> basePicker = registerForActivityResult(
         new ActivityResultContracts.OpenDocumentTree(), uri -> onFolderPicked(uri, false));
     private final ActivityResultLauncher<Uri> updatePicker = registerForActivityResult(
@@ -49,7 +49,7 @@ public class SetupActivity extends AppCompatActivity {
     private void onFolderPicked(Uri treeUri, boolean isUpdate) {
         if (treeUri == null) return;
         File dir = resolveTreeUriToFile(treeUri);
-        DumpScanner.ScanResult res = DumpScanner.scanFolder(dir);
+        GameFolderScanner.ScanResult res = (!isUpdate ? GameFolderScanner.scanBaseGame(dir) : GameFolderScanner.scanUpdateGame(dir));
         if (!isUpdate) {
             baseRes = res;
             txtBase.setText("Base Game: " + res.message + (dir != null ? " (" + dir.getAbsolutePath() + ")" : ""));
@@ -69,7 +69,7 @@ public class SetupActivity extends AppCompatActivity {
     private void launchGame() {
         if (baseRes == null || !baseRes.valid) { txtStatus.setText("Error: Pilih folder Base Game yang valid dulu!"); return; }
         try {
-            DumpScanner.saveRoutes(this, baseRes, updateRes);
+            GameFolderScanner.saveRoutes(this, baseRes, updateRes);
             String drv = DriverActivity.getSelectedDriverLibraryPath(this);
             FileLogger.writeLine("[boot] Meluncurkan NativeActivity. Driver: " + (drv.isEmpty() ? "Sistem Mali" : drv));
             startActivity(new Intent(this, NativeActivity.class));
