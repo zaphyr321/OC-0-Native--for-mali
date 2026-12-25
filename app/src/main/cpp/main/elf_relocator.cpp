@@ -339,4 +339,21 @@ size_t run_module_init_array(uintptr_t module_base, size_t module_size, uintptr_
     return executed;
 }
 
+uintptr_t find_exported_symbol(uintptr_t module_base, size_t module_size, uintptr_t mod0_address, const char* sym_name) {
+    if (!module_base || !module_size || !sym_name) return 0u;
+    const uintptr_t mod0 = (mod0_address != 0u) ? mod0_address : find_mod0(module_base, module_size);
+    const DynamicInfo dyn = parse_dynamic_table(module_base, module_size, mod0);
+    if (!dyn.ok || !dyn.symtab || !dyn.strtab) return 0u;
+    size_t max_syms = (dyn.strtab > reinterpret_cast<const char*>(dyn.symtab))
+        ? (reinterpret_cast<uintptr_t>(dyn.strtab) - reinterpret_cast<uintptr_t>(dyn.symtab)) / sizeof(Elf64Sym)
+        : 65536u;
+    for (size_t i = 1; i < max_syms; ++i) {
+        const Elf64Sym& s = dyn.symtab[i];
+        if (s.st_shndx != 0u && s.st_value != 0u) {
+            const char* n = dyn.strtab + s.st_name;
+            if (n && std::strcmp(n, sym_name) == 0) return module_base + s.st_value;
+        }
+    }
+    return 0u;
+}
 } // namespace octopath0::loader
