@@ -9,6 +9,18 @@ namespace octopath0::loader {
 namespace {
 
 constexpr const char* kLogTag = "Octopath0Reloc";
+static uintptr_t g_logged_stubs[512]{};
+static size_t g_logged_stub_cnt = 0;
+extern "C" uint64_t octopath0_unresolved_stub() {
+    uintptr_t lr = reinterpret_cast<uintptr_t>(__builtin_return_address(0));
+    bool seen = false;
+    for (size_t i = 0; i < g_logged_stub_cnt; ++i) if (g_logged_stubs[i] == lr) { seen = true; break; }
+    if (!seen && g_logged_stub_cnt < 512) {
+        g_logged_stubs[g_logged_stub_cnt++] = lr;
+        __android_log_print(ANDROID_LOG_WARN, kLogTag, "[stub] Panggilan simbol unresolved dari lr=0x%llx", (unsigned long long)lr);
+    }
+    return 0;
+}
 
 // Konstanta tag Elf64_Dyn
 constexpr int64_t kDtNull        = 0;
@@ -177,8 +189,7 @@ uintptr_t resolve_symbol(
     }
 
     // Fallback lookup ke simbol yang diekspor libnnsdk.so / libc.so
-    void* host_sym = dlsym(RTLD_DEFAULT, name);
-    return reinterpret_cast<uintptr_t>(host_sym);
+    void* host_sym = dlsym(RTLD_DEFAULT, name); if (host_sym) return reinterpret_cast<uintptr_t>(host_sym); __android_log_print(ANDROID_LOG_WARN, kLogTag, "[unresolved] %s", name); return reinterpret_cast<uintptr_t>(&octopath0_unresolved_stub);
 }
 
 void process_rela_table(
@@ -339,6 +350,23 @@ size_t run_module_init_array(uintptr_t module_base, size_t module_size, uintptr_
     return executed;
 }
 
+uintptr_t find_exported_symbol(uintptr_t module_base, size_t module_size, uintptr_t mod0_address, const char* sym_name) {
+    if (!module_base || !module_size || !sym_name) return 0u;
+    const uintptr_t mod0 = (mod0_address != 0u) ? mod0_address : find_mod0(module_base, module_size);
+    const DynamicInfo dyn = parse_dynamic_table(module_base, module_size, mod0);
+    if (!dyn.ok || !dyn.symtab || !dyn.strtab) return 0u;
+    size_t max_syms = (dyn.strtab > reinterpret_cast<const char*>(dyn.symtab))
+        ? (reinterpret_cast<uintptr_t>(dyn.strtab) - reinterpret_cast<uintptr_t>(dyn.symtab)) / sizeof(Elf64Sym)
+        : 65536u;
+    for (size_t i = 1; i < max_syms; ++i) {
+        const Elf64Sym& s = dyn.symtab[i];
+        if (s.st_shndx != 0u && s.st_value != 0u) {
+            const char* n = dyn.strtab + s.st_name;
+            if (n && std::strcmp(n, sym_name) == 0) return module_base + s.st_value;
+        }
+    }
+    return 0u;
+}
 uintptr_t find_exported_symbol(uintptr_t module_base, size_t module_size, uintptr_t mod0_address, const char* sym_name) {
     if (!module_base || !module_size || !sym_name) return 0u;
     const uintptr_t mod0 = (mod0_address != 0u) ? mod0_address : find_mod0(module_base, module_size);

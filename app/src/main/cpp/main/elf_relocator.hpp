@@ -37,6 +37,6 @@ bool apply_elf_relocations(uintptr_t module_base, size_t module_size);
 /**
  * Memanggil seluruh konstruktor di dalam DT_INIT_ARRAY setelah TLS patcher selesai.
  */
-size_t run_module_init_array(uintptr_t module_base, size_t module_size, uintptr_t mod0_address); uintptr_t find_exported_symbol(uintptr_t module_base, size_t module_size, uintptr_t mod0_address, const char* sym_name);
+size_t run_module_init_array(uintptr_t module_base, size_t module_size, uintptr_t mod0_address); uintptr_t find_exported_symbol(uintptr_t module_base, size_t module_size, uintptr_t mod0_address, const char* sym_name); uintptr_t find_exported_symbol(uintptr_t module_base, size_t module_size, uintptr_t mod0_address, const char* sym_name);
 
 } // namespace octopath0::loader
