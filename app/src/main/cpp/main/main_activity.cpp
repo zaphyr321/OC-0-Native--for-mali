@@ -1,3 +1,4 @@
+#define VK_USE_PLATFORM_ANDROID_KHR 1
 #include <cstdint>
 #include <cstring>
 #include <string>
