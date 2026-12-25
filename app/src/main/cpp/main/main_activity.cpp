@@ -318,7 +318,7 @@ static int32_t on_input_event(struct android_app* /*app*/, AInputEvent* event) {
     return 0;
 }
 
-extern "C" void android_main(struct android_app* app) {
+extern "C" __attribute__((visibility("default"))) void android_main(struct android_app* app) {
     if (app == nullptr) {
         return;
     }

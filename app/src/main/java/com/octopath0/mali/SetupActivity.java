@@ -60,7 +60,7 @@ public class SetupActivity extends AppCompatActivity {
             FileLogger.writeLine("[boot] Start ditekan. Driver: " + (drv.isEmpty() ? "Sistem Mali" : drv));
             Intent intent = new Intent(this, NativeActivity.class);
             intent.putExtra("rutas_path", new File(getFilesDir(), "rutas.txt").getAbsolutePath());
-            startActivity(intent);
+            System.loadLibrary("nnsdk"); System.loadLibrary("main"); FileLogger.writeLine("[boot] Native libs loaded OK"); refreshLog(); startActivity(intent);
         } catch (Exception e) { FileLogger.writeLine("[ERR] " + e); txtStatus.setText("Error: " + e.getMessage()); }
     }
 }
