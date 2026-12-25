@@ -1,0 +1,14 @@
+# ninja log v5
+1	3035	8199262800221382	CMakeFiles/native_app_glue.dir/D_/Tools/ndk/28.2.13676358/sources/android/native_app_glue/android_native_app_glue.c.o	59451f8b7f3b99d9
+3040	6318	8199262816916226	libnative_app_glue.a	51427c2d91f2e47c
+46	16282	8199262932433873	CMakeFiles/nnsdk.dir/app/src/main/cpp/nnsdk/nn_hid.cpp.o	6012e98823273aaf
+66	18111	8199262950542958	CMakeFiles/nnsdk.dir/app/src/main/cpp/nnsdk/nn_audio.cpp.o	eb89ab7494c846a6
+15	18212	8199262951632986	CMakeFiles/nnsdk.dir/app/src/main/cpp/nnsdk/nn_os.cpp.o	de3646eb558e8d34
+28	18783	8199262957222956	CMakeFiles/nnsdk.dir/app/src/main/cpp/nnsdk/runtime_logger.cpp.o	a4fe1052b6caa84e
+6319	20836	8199262977625204	CMakeFiles/nnsdk.dir/app/src/main/cpp/nnsdk/nvn/nvn_texture.cpp.o	49dc79f794912d85
+20864	21574	8199262985088428	CMakeFiles/main.dir/app/src/main/cpp/main/tls_patcher.cpp.o	e366d99e1c4de3b8
+103	27771	8199263046864140	CMakeFiles/nnsdk.dir/app/src/main/cpp/nnsdk/nn_fs.cpp.o	44cef9001c3bd8df
+18795	27907	8199263048279933	CMakeFiles/main.dir/app/src/main/cpp/main/elf_relocator.cpp.o	f1837c28db29e4dd
+16315	29543	8199263065201923	CMakeFiles/nnsdk.dir/app/src/main/cpp/nnsdk/nvn/nvn_shader.cpp.o	4877afdd36453b68
+21754	31127	8199263080883617	CMakeFiles/main.dir/app/src/main/cpp/main/nso_loader.cpp.o	9a3174a42a596935
+18125	32779	8199263097452464	CMakeFiles/nnsdk.dir/app/src/main/cpp/nnsdk/nvn/bcn_converter.cpp.o	735fbda3c3a5de38
