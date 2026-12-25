@@ -1,5 +1,0 @@
-D:/Item/build_test/CMakeFiles/native_app_glue.dir
-D:/Item/build_test/CMakeFiles/nnsdk.dir
-D:/Item/build_test/CMakeFiles/main.dir
-D:/Item/build_test/CMakeFiles/edit_cache.dir
-D:/Item/build_test/CMakeFiles/rebuild_cache.dir
