@@ -1,199 +1,95 @@
 package com.octopath0.mali;
-
-import android.content.Context;
-import android.content.SharedPreferences;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.util.Log;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.TextView;
-import android.widget.Toast;
-
+import android.widget.*;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-
-import org.json.JSONException;
 import org.json.JSONObject;
-
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
-
-/**
- * Pengelola custom Vulkan driver (.zip) yang berisi {@code meta.json} dan library {@code .so}.
- */
+import java.util.zip.*;
 public class DriverActivity extends AppCompatActivity {
-
-    private static final String TAG = "Octopath0Driver";
-    private static final String PREFS_NAME = "octopath0_driver_prefs";
-    private static final String KEY_DRIVER_SO_PATH = "selected_driver_so";
-    private static final String KEY_DRIVER_NAME = "selected_driver_name";
-
-    private TextView driverInfoText;
-
-    private final ActivityResultLauncher<String[]> zipPicker =
-            registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::onZipPicked);
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    private TextView statusView;
+    private final ActivityResultLauncher<String[]> picker = registerForActivityResult(
+        new ActivityResultContracts.OpenDocument(), this::importDriverZip);
+    @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = (int) (24 * getResources().getDisplayMetrics().density);
-        layout.setPadding(pad, pad, pad, pad);
-
-        TextView title = new TextView(this);
-        title.setText(R.string.driver_title);
-        title.setTextSize(20f);
-        layout.addView(title);
-
-        driverInfoText = new TextView(this);
-        driverInfoText.setPadding(0, pad / 2, 0, pad / 2);
-        layout.addView(driverInfoText);
-
-        Button importBtn = new Button(this);
-        importBtn.setText(R.string.driver_import_zip);
-        importBtn.setOnClickListener(v -> zipPicker.launch(new String[]{"application/zip"}));
-        layout.addView(importBtn);
-
-        setContentView(layout);
-        refreshDriverInfo();
+        FileLogger.init();
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(48, 48, 48, 48);
+        statusView = new TextView(this);
+        statusView.setText(getCurrentDriverInfo());
+        Button btnPick = new Button(this);
+        btnPick.setText("Import Custom Driver (.zip)");
+        btnPick.setOnClickListener(v -> picker.launch(new String[]{"application/zip", "application/octet-stream", "*/*"}));
+        Button btnReset = new Button(this);
+        btnReset.setText("Gunakan Driver Sistem (Mali Default)");
+        btnReset.setOnClickListener(v -> { clearDriverDir(); statusView.setText(getCurrentDriverInfo()); });
+        root.addView(statusView); root.addView(btnPick); root.addView(btnReset);
+        setContentView(root);
     }
-
-    private void onZipPicked(@Nullable Uri uri) {
-        if (uri == null) {
-            return;
-        }
-        try {
-            DriverInfo info = installDriverZip(this, uri);
-            saveSelectedDriver(this, info);
-            refreshDriverInfo();
-            Toast.makeText(this, "Driver aktif: " + info.name, Toast.LENGTH_SHORT).show();
-        } catch (Exception e) {
-            Log.e(TAG, "Gagal mengimpor driver zip", e);
-            Toast.makeText(this, "Gagal impor driver: " + e.getMessage(), Toast.LENGTH_LONG).show();
-        }
+    private File getDriverDir() {
+        File d = new File(getFilesDir(), "gpu_driver");
+        if (!d.exists()) d.mkdirs();
+        return d;
     }
-
-    private void refreshDriverInfo() {
-        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        String name = prefs.getString(KEY_DRIVER_NAME, "System Mali Vulkan Driver (Default)");
-        String path = prefs.getString(KEY_DRIVER_SO_PATH, "(bawaan perangkat)");
-        driverInfoText.setText("Driver aktif: " + name + "\nPath: " + path);
+    private void clearDriverDir() {
+        File[] files = getDriverDir().listFiles();
+        if (files != null) for (File x : files) x.delete();
+        FileLogger.writeLine("[driver] Reset ke driver sistem Mali.");
     }
-
-    @Nullable
-    public static String getSelectedDriverLibraryPath(@NonNull Context context) {
-        return context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                .getString(KEY_DRIVER_SO_PATH, null);
+    private String getCurrentDriverInfo() {
+        File meta = new File(getDriverDir(), "meta.json");
+        if (!meta.exists()) return "Driver Aktif: Sistem Default (Mali)";
+        try (FileInputStream fis = new FileInputStream(meta)) {
+            String raw = new String(fis.readAllBytes(), StandardCharsets.UTF_8).replace("\uFEFF", "");
+            JSONObject obj = new JSONObject(raw);
+            return "Driver Aktif: " + obj.optString("name", "Custom") + " (" + obj.optString("driverVersion", "?") + ")\nLibrary: " + obj.optString("libraryName", "-");
+        } catch (Exception e) { return "Driver Aktif: Custom (meta.json tidak terbaca: " + e.getMessage() + ")"; }
     }
-
-    public static final class DriverInfo {
-        public final String name;
-        public final String libraryName;
-        public final String libraryAbsolutePath;
-
-        DriverInfo(String name, String libraryName, String libraryAbsolutePath) {
-            this.name = name;
-            this.libraryName = libraryName;
-            this.libraryAbsolutePath = libraryAbsolutePath;
-        }
-    }
-
-    @NonNull
-    public static DriverInfo installDriverZip(@NonNull Context context, @NonNull Uri zipUri)
-            throws IOException, JSONException {
-        File driversRoot = new File(context.getFilesDir(), "vulkan_drivers");
-        if (!driversRoot.exists() && !driversRoot.mkdirs()) {
-            throw new IOException("Tidak dapat membuat direktori driver.");
-        }
-
-        File stagingDir = new File(driversRoot, "custom_" + System.currentTimeMillis());
-        if (!stagingDir.mkdirs()) {
-            throw new IOException("Tidak dapat membuat direktori ekstraksi driver.");
-        }
-
-        String canonicalStaging = stagingDir.getCanonicalPath() + File.separator;
-        String metaJsonText = null;
-        File foundSoFallback = null;
-
-        try (InputStream raw = context.getContentResolver().openInputStream(zipUri)) {
-            if (raw == null) {
-                throw new IOException("Tidak dapat membuka file zip.");
-            }
-            try (ZipInputStream zis = new ZipInputStream(raw)) {
-                ZipEntry entry;
-                byte[] buffer = new byte[8192];
-                while ((entry = zis.getNextEntry()) != null) {
-                    if (entry.isDirectory()) {
-                        continue;
-                    }
-                    File outFile = new File(stagingDir, entry.getName());
-                    if (!outFile.getCanonicalPath().startsWith(canonicalStaging)) {
-                        throw new SecurityException("Entri zip tidak aman: " + entry.getName());
-                    }
-                    File parent = outFile.getParentFile();
-                    if (parent != null && !parent.exists() && !parent.mkdirs()) {
-                        throw new IOException("Gagal membuat folder: " + parent.getName());
-                    }
-
-                    if (outFile.getName().equalsIgnoreCase("meta.json")) {
-                        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                        int n;
-                        while ((n = zis.read(buffer)) != -1) {
-                            baos.write(buffer, 0, n);
-                        }
-                        metaJsonText = baos.toString(StandardCharsets.UTF_8.name());
-                        try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                            fos.write(baos.toByteArray());
-                        }
-                    } else {
-                        try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                            int n;
-                            while ((n = zis.read(buffer)) != -1) {
-                                fos.write(buffer, 0, n);
-                            }
-                        }
-                        if (outFile.getName().endsWith(".so") && foundSoFallback == null) {
-                            foundSoFallback = outFile;
-                        }
-                    }
-                    zis.closeEntry();
+    private void importDriverZip(Uri uri) {
+        if (uri == null) return;
+        clearDriverDir();
+        File outDir = getDriverDir();
+        String foundMetaJson = null;
+        String firstSoName = null;
+        try (InputStream is = getContentResolver().openInputStream(uri); ZipInputStream zis = new ZipInputStream(is)) {
+            ZipEntry entry;
+            while ((entry = zis.getNextEntry()) != null) {
+                if (entry.isDirectory()) continue;
+                String baseName = new File(entry.getName()).getName();
+                if (baseName.isEmpty()) continue;
+                File outFile = new File(outDir, baseName);
+                try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                    byte[] buf = new byte[8192]; int len;
+                    while ((len = zis.read(buf)) > 0) fos.write(buf, 0, len);
+                }
+                if (baseName.equalsIgnoreCase("meta.json")) {
+                    foundMetaJson = new String(java.nio.file.Files.readAllBytes(outFile.toPath()), StandardCharsets.UTF_8).replace("\uFEFF", "");
+                } else if (baseName.endsWith(".so") && firstSoName == null) {
+                    firstSoName = baseName;
                 }
             }
+            if (foundMetaJson == null && firstSoName != null) {
+                JSONObject autoMeta = new JSONObject();
+                autoMeta.put("schemaVersion", 1);
+                autoMeta.put("name", "PanVK / Custom Vulkan Driver");
+                autoMeta.put("driverVersion", "custom");
+                autoMeta.put("libraryName", firstSoName);
+                foundMetaJson = autoMeta.toString(2);
+                java.nio.file.Files.write(new File(outDir, "meta.json").toPath(), foundMetaJson.getBytes(StandardCharsets.UTF_8));
+                FileLogger.writeLine("[driver] meta.json tidak ditemukan di zip, dibuat otomatis untuk: " + firstSoName);
+            } else if (foundMetaJson != null) {
+                JSONObject obj = new JSONObject(foundMetaJson);
+                FileLogger.writeLine("[driver] meta.json terbaca: " + obj.optString("name") + " -> " + obj.optString("libraryName"));
+            }
+            statusView.setText(getCurrentDriverInfo());
+        } catch (Exception e) {
+            FileLogger.writeLine("[driver] Gagal import zip: " + e.getMessage());
+            statusView.setText("Gagal import driver: " + e.getMessage());
         }
-
-        if (metaJsonText == null) {
-            throw new IOException("Archive driver wajib memuat meta.json.");
-        }
-
-        JSONObject meta = new JSONObject(metaJsonText);
-        String name = meta.optString("name", "Custom Vulkan Driver");
-        String libraryName = meta.optString("libraryName", "");
-
-        File soFile = libraryName.isEmpty() ? foundSoFallback : new File(stagingDir, libraryName);
-        if (soFile == null || !soFile.isFile()) {
-            throw new IOException("File library .so yang ditentukan meta.json tidak ditemukan.");
-        }
-
-        return new DriverInfo(name, soFile.getName(), soFile.getAbsolutePath());
-    }
-
-    private static void saveSelectedDriver(@NonNull Context context, @NonNull DriverInfo info) {
-        context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                .edit()
-                .putString(KEY_DRIVER_NAME, info.name)
-                .putString(KEY_DRIVER_SO_PATH, info.libraryAbsolutePath)
-                .apply();
     }
 }
